@@ -1743,13 +1743,8 @@ function codelab(){study("Code Lab");LB=null;Ed.close();
  $("#ed").innerHTML=`<div class="w lg" id=lbhome><div class=bar style="margin:0 0 12px"><button onclick=home()>← Home</button></div><h1>Code Lab</h1><p class=mu><b>${lbXP()} XP</b> earned. Guided practice for the code your professor says you have to write. Each lesson shows what he listed, explains it from the slides in plain English, then lets you write it in the editor with autocomplete, 3 hints, and a checklist of requirements.</p>
 <div class=modes style="margin:16px 0">${LAB.map((L,k)=>{const d=lbDone(L),n=L.tasks.length;return `<button class="md${d==n?" pri":""}" onclick="lbLesson('${L.id}')" style="--i:${k}"><b>${d==n?"✓ ":""}${L.t}</b><span>${L.w} · ${d}/${n} tasks</span></button>`}).join("")}</div>
 <div class=bar><button class=pri onclick=lbMixed()>Mixed practice</button><button onclick=lbReset()>Reset progress</button></div></div>`}
-function wolab(){study("Must Know Write-Outs");LB=null;Ed.close();
- $("#ed").innerHTML=`<div class="w lg" id=lbhome><div class=bar style="margin:0 0 12px"><button onclick=home()>← Home</button></div><h1>Must Know Write-Outs</h1><p class=mu><b>${lbXP()} XP</b> earned. Everything your professor says you'll have to write on the final, either in words (short essay) or in code (short programming). Each topic shows what he listed, explains it, then you write it, get a checklist, and use up to 3 hints. Missed ones come back until you write them yourself.</p>
-<div class=modes style="margin:16px 0">${WO.map((L,k)=>{const d=lbDone(L),n=L.tasks.length;return `<button class="md${d==n?" pri":""}" onclick="lbLesson('${L.id}')" style="--i:${k}"><b>${d==n?"✓ ":""}${L.t}</b><span>${L.w} · ${d}/${n} done</span></button>`}).join("")}</div>
-<div class=bar><button onclick=woReset()>Reset progress</button></div></div>`}
-function woReset(){ask("Clear your Write-Outs progress?","Clear",()=>{Object.keys(LBP).filter(k=>k.startsWith("wo-")).forEach(k=>delete LBP[k]);lbSave();wolab()})}
-function wolabMixed(){const pool=[];WO.forEach(L=>L.tasks.forEach((t,k)=>pool.push({t,k,L,d:!!LBP[L.id+k]})));
- const fresh=sh(pool.filter(o=>!o.d)),rest=sh(pool.filter(o=>o.d));LB={L:null,wo:1,q:fresh.concat(rest).slice(0,8),cur:null,miss:0,hints:0,done:0,total:0,mixed:1};LB.total=LB.q.length;lbAsk()}
+function wolab(){study("Must Know Write-Outs");Ed.close();const L=WO[0];LB={L,q:[],cur:null,miss:0,hints:0,done:0,total:0,mixed:0};lbStart()}
+function woReset(){ask("Clear your Write-Outs progress?","Clear",()=>{Object.keys(LBP).filter(k=>/^wo\d/.test(k)).forEach(k=>delete LBP[k]);lbSave();wolab()})}
 function lbReset(){ask("Clear your Code Lab progress?","Clear",()=>{LBP={};lbSave();codelab()})}
 function lbLesson(id){const L=LAB.concat(WO).find(x=>x.id==id);if(!L)return;LB={L,q:[],cur:null,miss:0,hints:0,done:0,total:0,mixed:0};lbIntro()}
 function lbIntro(){const L=LB.L,all=lbDone(L)==L.tasks.length;Ed.close();
@@ -1765,11 +1760,11 @@ function lbDots(){const B2=LB;return Array.from({length:B2.total},(_,k)=>`<i cla
 function lbReqs(r,c){$("#reqs").innerHTML=c.t.k.map(([l,re,tip],k)=>{const x=r&&r[k],st=!x?"o":x.ok?"y":"n";return `<div class=rq><i class="${st}">${st=="o"?"":x.ok?"✓":"✗"}</i><div><b>${f(l)}</b>${x&&!x.ok?`<p class=mu>${f(tip)}</p>`:""}</div></div>`}).join("")}
 function lbTab(t){document.querySelectorAll("#lbbox .tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));document.querySelectorAll("#lbbox .tp").forEach(p=>p.hidden=p.id!="tp-"+t)}
 function lbTerm(h){const e=$("#lbf");if(e)e.innerHTML=h}
-function lbAsk(){const B2=LB;Ed.close();if(!B2.q.length)return lbEnd();const c=B2.cur=B2.q.shift(),t=c.t,L=c.L;B2.hu=0;B2.rev=0;B2.lock=0;B2.req=0;B2.tries=0;
- $("#ed").innerHTML=`<div class="w lg qc lbw" id=lbbox style="--dx:28px"><div class=lbt><span class=tag>${L.t}</span><span class=dots>${lbDots()}</span><span class=cnt>Step ${Math.min(B2.done+1,B2.total)} of ${B2.total} · <b id=xp>${lbXP()}</b> XP</span></div>
+function lbAsk(){const B2=LB;Ed.close();if(!B2.q.length)return lbEnd();const c=B2.cur=B2.q.shift(),t=c.t,L=c.L,S=t.src||L;B2.hu=0;B2.rev=0;B2.lock=0;B2.req=0;B2.tries=0;
+ $("#ed").innerHTML=`<div class="w lg qc lbw" id=lbbox style="--dx:28px"><div class=lbt><span class=tag>${S.t}</span><span class=dots>${lbDots()}</span><span class=cnt>Step ${Math.min(B2.done+1,B2.total)} of ${B2.total} · <b id=xp>${lbXP()}</b> XP</span></div>
 <div class=lbx><section class=lbl><div class=tabs><button type=button data-t=task class=on>Task</button><button type=button data-t=learn>Learn</button><button type=button data-t=hints id=tbh>Hints</button><button type=button data-t=sol id=tbs disabled>Solution</button></div>
 <div class=tp id=tp-task><h2 style="margin-top:0">${f(t.p)}</h2><h3 class=sh>${t.txt?"Your answer needs to":"Your code needs to"}</h3><div id=reqs></div></div>
-<div class=tp id=tp-learn hidden><p class=mu>${L.w} · ${L.sl}</p>${L.note?`<div class="box b"><p>${f(L.note)}</p></div>`:""}<h3 class=sh style="margin-top:6px">What your professor wants</h3><ul class=lbul>${L.want.map(x=>`<li>${f(x)}</li>`).join("")}</ul><h3 class=sh>In plain English</h3>${lbNotes(L)}</div>
+<div class=tp id=tp-learn hidden><p class=mu>${S.w} · ${S.sl}</p>${S.note?`<div class="box b"><p>${f(S.note)}</p></div>`:""}<h3 class=sh style="margin-top:6px">What your professor wants</h3><ul class=lbul>${S.want.map(x=>`<li>${f(x)}</li>`).join("")}</ul><h3 class=sh>In plain English</h3>${lbNotes(S)}</div>
 <div class=tp id=tp-hints hidden><div id=hints></div></div><div class=tp id=tp-sol hidden></div></section>
 <section class=lbr><div class=edh><span>${t.txt?"Your answer":"Main.java"}</span><span class=mu>${t.txt?"Write it like you would on the exam · Ctrl+Enter check":"Ctrl+Space suggestions · Ctrl+Enter run tests"}</span></div>${t.txt?`<textarea class=wt rows=9 placeholder="Type your answer here" spellcheck=true autocomplete=off></textarea>`:`<div class=cw><div class=cg aria-hidden=true></div><div class=ce><pre class=cp aria-hidden=true></pre><textarea wrap=off rows=10 placeholder="Write your code here" spellcheck=false autocomplete=off autocapitalize=off></textarea></div></div>`}
 <div class=term id=lbf><span class=d>$ ready. Write your code, then hit Run tests.</span></div>
@@ -1800,7 +1795,7 @@ function lbOver(){const B2=LB,c=B2.cur;if(!B2.req)return;const k=B2.q.findIndex(
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#lbbox .tabs button");if(b&&!b.disabled)lbTab(b.dataset.t)});
 function lbEnd(){const B2=LB,L=B2.L;Ed.close();const SET=lbSet(L),idx=L?SET.indexOf(L):-1,nx=idx>=0?SET[idx+1]:null,hm=lbHome(L||{wo:B2.wo});
  $("#ed").innerHTML=`<div class="w lg qc t-ok" style="--dx:28px"><div class=top><span class=tag>${L?L.t:"Mixed practice"}</span><span class=cnt>${B2.hints} hint${B2.hints==1?"":"s"} used · ${lbXP()} XP</span></div><h1>${L?L.t+" done":"Round done"}</h1><p>${B2.miss?B2.miss+" answer"+(B2.miss==1?" was":"s were")+" revealed, so those came back until you wrote them yourself.":"You wrote every task yourself."}</p>
-<div class=bar>${nx?`<button class=pri onclick="lbLesson('${nx.id}')">Next: ${nx.t}</button>`:`${(L?L.wo:B2.wo)?"":`<button class=pri onclick="lbMixed()">Mixed practice</button>`}`}<button${(L?L.wo:B2.wo)&&!nx?" class=pri":""} onclick="${hm}">${(L?L.wo:B2.wo)?"Write-Outs":"Code Lab"}</button><button onclick=home()>Home</button></div></div>`}
+<div class=bar>${(L&&L.wo)?`<button class=pri onclick=wolab()>Practice again</button><button onclick=woReset()>Reset progress</button>`:`${nx?`<button class=pri onclick="lbLesson('${nx.id}')">Next: ${nx.t}</button>`:`<button class=pri onclick=lbMixed()>Mixed practice</button>`}<button onclick="${hm}">Code Lab</button>`}<button onclick=home()>Home</button></div></div>`}
 document.addEventListener("keydown",e=>{if(!LB||!$("#lbbox"))return;if((e.ctrlKey||e.metaKey)&&e.key=="Enter"&&!LB.lock){e.preventDefault();lbCheck()}});
 /* ===================== MUST-KNOW WRITE-OUTS =====================
    Everything the professor's final-exam review page says you must WRITE.
@@ -2043,7 +2038,9 @@ const out=[];for(const L of WO){const k=keep[L.id];if(!k)continue;
  else if(L.id=="wo-lambda")ts=ts.slice(1,3);              // two loop rewrites (skip text + method ref)
  else if(L.id=="wo-try")ts=ts.slice(3,5);                 // try/catch + finally
  L.tasks=ts;L.want=k.want;out.push(L)}
-WO.length=0;WO.push(...out)})();
+const all={id:"wo",t:"Must Know Write-Outs",w:"Final exam",sl:"",wo:1,want:[],learn:[],tasks:[]};
+for(const L of out)for(const t of L.tasks){all.tasks.push(Object.assign({},t,{src:L}))}
+WO.length=0;WO.push(all)})();
 
 let Q,i=0,R=[],S=[],T=3000,tm;
 const pad=n=>String(n).padStart(2,"0"),aa=q=>q.y=="tf"?[q.a?1:0]:[].concat(q.a);
