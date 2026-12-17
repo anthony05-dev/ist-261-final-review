@@ -1397,10 +1397,10 @@ function cbRound(){const C=CB,left=C.d.filter(c=>c.lv<2);if(!left.length)return 
 function cbAsk(){const C=CB;clearTimeout(CBT);if(!C.q.length)return cbSum();const c=C.cur=C.q.shift();C.lock=0;
  if(c.lv==0)return cbStudy(c);cbTest(c)}
 function cbStudy(c){const q=c.q;
- $("#ed").innerHTML=`<div class="w lg qc" id=cbbox style="--dx:28px">${cbHead("Round "+CB.rn+" · study")}<h2>${blk(f(q.q))}</h2><p class=mu>Read these pairs, then you'll be tested.</p>${q.p.map((p,k)=>`<div class=mr style="--i:${k}"><b>${f(p[0])}</b><span>${f(p[1])}</span></div>`).join("")}<div class=bar><button class=pri id=cbgo onclick=cbTest()>Test me</button><button onclick=home()>Quit</button></div></div>`;
+ $("#ed").innerHTML=`<div class="w lg qc" id=cbbox style="--dx:28px">${cbHead("Round "+CB.rn+" · study")}<h2>${blk(f(q.q))}</h2><p class=mu>Read these pairs, then you'll be tested.</p>${q.p.map((p,k)=>`<div class=mr style="--i:${k}"><b>${f(p[0])}</b><span>${f(p[1])}</span></div>`).join("")}<div class=bar><button class=pri id=cbgo onclick=cbTest()>Test me</button><button onclick=cbSkip()>Skip</button><button onclick=home()>Quit</button></div></div>`;
  const b=$("#cbgo");if(b)b.focus({preventScroll:true})}
 function cbTest(c){const C=CB;c=c||C.cur;const q=c.q;C.lock=0;const S=sh(q.p.map((x,j)=>[x[1],j])),rows=sh(q.p.map((x,j)=>j));C.rows=rows;
- $("#ed").innerHTML=`<div class="w lg qc" id=cbbox style="--dx:28px">${cbHead("Round "+C.rn+(c.lv?" · recall":" · test"))}<h2>${blk(f(q.q))}</h2>${rows.map((j,k)=>`<div class=mr style="--i:${k}"><b>${f(q.p[j][0])}</b><select data-j=${j}><option value="">choose...</option>${S.map(([t,jj])=>`<option value=${jj}>${esc(t)}</option>`).join("")}</select></div>`).join("")}<div id=cf></div><div class=bar id=cbb><button class=pri onclick=cbCheck(0)>Check</button><button onclick=cbCheck(1)>Don't know</button></div></div>`}
+ $("#ed").innerHTML=`<div class="w lg qc" id=cbbox style="--dx:28px">${cbHead("Round "+C.rn+(c.lv?" · recall":" · test"))}<h2>${blk(f(q.q))}</h2>${rows.map((j,k)=>`<div class=mr style="--i:${k}"><b>${f(q.p[j][0])}</b><select data-j=${j}><option value="">choose...</option>${S.map(([t,jj])=>`<option value=${jj}>${esc(t)}</option>`).join("")}</select></div>`).join("")}<div id=cf></div><div class=bar id=cbb><button class=pri onclick=cbCheck(0)>Check</button><button onclick=cbCheck(1)>Don't know</button><button onclick=cbSkip()>Skip</button></div></div>`}
 function cbCheck(skip){const C=CB,c=C.cur;if(C.lock||!c)return;const q=c.q,ss=[...document.querySelectorAll("#cbbox select")];
  if(!skip&&ss.some(e=>e.value==="")){$("#cf").innerHTML=`<p class=mu>Match every row first, or tap Don't know.</p>`;return}
  C.lock=1;let ok=!skip;const bad=[];
@@ -1410,6 +1410,7 @@ function cbCheck(skip){const C=CB,c=C.cur;if(C.lock||!c)return;const q=c.q,ss=[.
  else{C.wrong++;C.rw++;c.mi++;c.lv=0;C.miss.push(q.q);C.q.splice(Math.min(2,C.q.length),0,c)}
  $("#cf").innerHTML=`<div class="box ${ok?"g":"b"}"><b>${ok?"Correct":"Not quite"}</b>${ok?"":bad.map(j=>`<p>${f(q.p[j][0])}: ${f(q.p[j][1])}</p>`).join("")}</div><div class=bar><button class=pri id=cbgo onclick=cbGo()>Continue</button></div>`;
  if(ok)CBT=setTimeout(cbAsk,900);else{const b=$("#cbgo");if(b)b.focus({preventScroll:true})}}
+function cbSkip(){const C=CB;if(!C||C.lock||!C.cur)return;const k=C.d.indexOf(C.cur);if(k>=0)C.d.splice(k,1);C.cur=null;if(!C.d.length)return cbDone();cbAsk()}
 const cbGo=()=>{clearTimeout(CBT);cbAsk()};
 function cbSum(){const C=CB;
  $("#ed").innerHTML=`<div class="w lg qc" id=cbbox style="--dx:28px">${cbHead("Round "+C.rn+" done")}<h1>${C.rr} right, ${C.rw} missed</h1>${C.miss.length?`<p class=mu>These will come back:</p><ul class=lbul>${[...new Set(C.miss)].map(x=>`<li>${f(x)}</li>`).join("")}</ul>`:`<p>Clean round.</p>`}<div class=bar><button class=pri onclick=cbRound()>Next round</button><button onclick=home()>Quit</button></div></div>`}
