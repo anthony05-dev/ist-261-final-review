@@ -312,7 +312,7 @@ h2 .bl{font-size:14px}
 #acp .ic{flex:none;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font:700 10px/1 "JetBrains Mono",monospace;font-style:normal;color:#fff;background:#8b8fa3}
 #acp .ic.m{background:#a855f7}#acp .ic.f,#acp .ic.v{background:#e8a317}#acp .ic.c{background:#2f9e6f}#acp .ic.t{background:#3b82f6;border-radius:5px}#acp .ic.a{background:#d9638a}#acp .ic.k{background:#6b7280;border-radius:5px}
 #acp .acf{display:flex;gap:14px;padding:5px 12px;border-top:1px solid var(--ln);font:11px -apple-system,"IBM Plex Sans",sans-serif;color:var(--mu)}
-.wt{width:100%;box-sizing:border-box;min-height:200px;resize:vertical;font:15px/1.5 inherit;font-family:inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--bd,rgba(255,255,255,.18));background:rgba(127,127,127,.08);color:inherit;outline:none}.wt:focus{border-color:#7aa7ff}.ans{white-space:pre-wrap;background:rgba(80,200,120,.1);border-left:3px solid #50c878;padding:10px 14px;border-radius:4px 12px 12px 4px;margin:8px 0}.lbw{max-width:1180px}.lbt{display:flex;align-items:center;gap:14px;margin-bottom:14px}.lbt .cnt{margin-left:auto}
+.cbl{display:grid;gap:8px;margin:12px 0}.cbr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 14px;border-radius:14px;border:1px solid rgba(127,127,127,.25);background:rgba(127,127,127,.06);transition:background .25s,border-color .25s}.cbr.ok{border-color:#2fb36b;background:rgba(47,179,107,.14)}.cbr.no{border-color:#e5484d;background:rgba(229,72,77,.14)}.cbd{flex:1 1 230px;font-weight:600}.cbc{font:13px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap}.cbr select{font:13px ui-monospace,Menlo,monospace;padding:5px 8px;border-radius:9px;border:1px solid rgba(127,127,127,.4);background:rgba(255,255,255,.7);color:#14202f;max-width:180px}.cbm{font-weight:700;min-width:60px;font-size:13px}.cbr.no .cbm{color:#e5484d}.cbr.ok .cbm{color:#2fb36b}.wt{width:100%;box-sizing:border-box;min-height:200px;resize:vertical;font:15px/1.5 inherit;font-family:inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--bd,rgba(255,255,255,.18));background:rgba(127,127,127,.08);color:inherit;outline:none}.wt:focus{border-color:#7aa7ff}.ans{white-space:pre-wrap;background:rgba(80,200,120,.1);border-left:3px solid #50c878;padding:10px 14px;border-radius:4px 12px 12px 4px;margin:8px 0}.lbw{max-width:1180px}.lbt{display:flex;align-items:center;gap:14px;margin-bottom:14px}.lbt .cnt{margin-left:auto}
 .dots{display:flex;gap:6px;flex:1;max-width:340px}.dots i{flex:1;height:8px;border-radius:5px;background:var(--gt);transition:background .4s}.dots i.d{background:var(--ok)}.dots i.c{background:var(--ac)}
 .lbx{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
 @media(max-width:900px){.lbx{grid-template-columns:minmax(0,1fr)}}
@@ -1371,6 +1371,82 @@ function attach(ta,q){close();const w=ta.closest(".cw");E={ta,q,pre:w.querySelec
  ta.addEventListener("blur",()=>{if(E===my)close()});ta.addEventListener("mousedown",()=>{if(E===my)close();my.escTab=false});
  render();autosize();render()}
 return{attach,close,scan,refresh:()=>E&&refresh(true),state:()=>E}})();
+/* ===== Combo match: pick the right method from a dropdown ===== */
+const CM_G={
+list:["add","clear","contains","get","indexOf","isEmpty","remove","set","size"],
+map:["clear","containsKey","containsValue","get","isEmpty","keySet","put","remove","size","values"],
+str:["charAt","contains","endsWith","equals","equalsIgnoreCase","indexOf","isEmpty","length","replace","split","startsWith","substring","toLowerCase","toUpperCase","trim"],
+sb:["append","delete","insert","length","reverse","toString"],
+col:["max","min","reverse","shuffle","sort"],
+as:["assertEquals","assertFalse","assertNotEquals","assertNotNull","assertNull","assertTrue"],
+enm:["name","ordinal","values","valueOf"],
+st:["collect","count","filter","forEach","map","sorted"],
+oth:["Integer.parseInt","Math.abs","Math.max","Math.pow","Math.sqrt","Objects.equals","String.valueOf"]};
+const CM=[
+["list","Add \"Bart\" to the end","names.[[add]](\"Bart\");"],
+["list","Get the item at index 2","String s = names.[[get]](2);"],
+["list","How many items are in the list?","int n = names.[[size]]();"],
+["list","Remove everything from the list","names.[[clear]]();"],
+["list","Is \"Lisa\" in the list?","boolean has = names.[[contains]](\"Lisa\");"],
+["list","Replace the item at index 0 with \"Homer\"","names.[[set]](0, \"Homer\");"],
+["list","Find the position of \"Maggie\"","int pos = names.[[indexOf]](\"Maggie\");"],
+["list","Delete the item at index 1","names.[[remove]](1);"],
+["list","Is the list empty?","if (names.[[isEmpty]]()) { ... }"],
+["map","Store key \"Bart\" with value 10","ages.[[put]](\"Bart\", 10);"],
+["map","Look up the value for key \"Bart\"","int age = ages.[[get]](\"Bart\");"],
+["map","Does the map have the key \"Lisa\"?","boolean has = ages.[[containsKey]](\"Lisa\");"],
+["map","Delete the entry for \"Bart\"","ages.[[remove]](\"Bart\");"],
+["map","Get all the keys","Set<String> ks = ages.[[keySet]]();"],
+["map","Get all the values","Collection<Integer> vs = ages.[[values]]();"],
+["map","How many entries are in the map?","int n = ages.[[size]]();"],
+["str","How many characters are in the String?","int n = name.[[length]]();"],
+["str","Get the character at index 0","char c = name.[[charAt]](0);"],
+["str","Get the first 3 characters (index 0 up to 3)","String s = name.[[substring]](0, 3);"],
+["str","Compare two Strings' contents","if (a.[[equals]](b)) { ... }"],
+["str","Compare two Strings ignoring upper/lower case","if (a.[[equalsIgnoreCase]](b)) { ... }"],
+["str","Make the String ALL CAPS","String s = name.[[toUpperCase]]();"],
+["str","Remove spaces from both ends","String s = input.[[trim]]();"],
+["str","Break \"a,b,c\" into an array of parts","String[] parts = line.[[split]](\",\");"],
+["str","Does the String begin with \"Mr\"?","boolean b = name.[[startsWith]](\"Mr\");"],
+["sb","Add text to the end of the StringBuilder","text.[[append]](\"hi\");"],
+["sb","Turn the StringBuilder into a normal String","String s = text.[[toString]]();"],
+["sb","Flip the text backwards","text.[[reverse]]();"],
+["sb","Put text at position 0","text.[[insert]](0, \"Dr. \");"],
+["col","Sort a list from smallest to largest","Collections.[[sort]](grades);"],
+["col","Find the largest item in a list","double top = Collections.[[max]](grades);"],
+["col","Flip the order of a list","Collections.[[reverse]](grades);"],
+["as","Check that a condition is true","[[assertTrue]](IOHelper.isNullOrWhitespace(\" \"));"],
+["as","Check that a condition is false","[[assertFalse]](IOHelper.isNullOrWhitespace(\"abc\"));"],
+["as","Check that expected equals actual","[[assertEquals]](expected, actual);"],
+["as","Check that a value is null","[[assertNull]](IOHelper.fullName(null, null, null));"],
+["as","Check that two values are NOT equal","[[assertNotEquals]](5, Calculator.sum(2, 2));"],
+["enm","Get the underlying number of an enum value","int n = MenuChoice.LOAD.[[ordinal]]();"],
+["enm","Get an array of all the enum values","MenuChoice[] all = MenuChoice.[[values]]();"],
+["st","Keep only items that match a condition","people.stream().[[filter]](p -> p.getAge() > 40)"],
+["st","Put the stream items in order","people.stream().[[sorted]]()"],
+["st","Turn each item into something else","people.stream().[[map]](p -> p.getName())"],
+["st","Do something with each item at the end","people.stream().[[forEach]](System.out::println);"],
+["oth","Turn the String \"42\" into an int","int n = [[Integer.parseInt]](\"42\");"],
+["oth","Compare two objects, safe if one is null","if ([[Objects.equals]](a, b)) { ... }"],
+["oth","Get the larger of two numbers","int big = [[Math.max]](a, b);"],
+["oth","Square root","double r = [[Math.sqrt]](x);"]
+];
+const CMN=10;let CB=null;
+function combo(){study("Combo");const p=sh(CM.slice()).slice(0,CMN).map(([g,d,c])=>({g,d,c,a:c.match(/\[\[(.+?)\]\]/)[1]}));CB={p,c:0,done:0};cbShow(1)}
+function cbShow(dx){const C=CB;
+ $("#ed").innerHTML=`<div class="w lg qc" id=cbbox style="--dx:${(dx||0)*28}px"><div class=top><span class=tag>Combo</span><span class=cnt>${C.p.length} blanks · pick the right method from each dropdown</span></div>
+<div class=cbl>${C.p.map((x,k)=>`<div class=cbr data-k=${k}><span class=cbd>${esc(x.d)}</span><code class=cbc>${esc(x.c).replace(/\[\[.+?\]\]/,`</code><select data-k=${k}><option value="">choose…</option>${CM_G[x.g].map(o=>`<option>${o}</option>`).join("")}</select><code class=cbc>`)}</code><i class=cbm></i></div>`).join("")}</div>
+<div class=bar><button onclick=home()>Quit</button><button class=pri id=cbgo type=button>Check answers</button></div></div>`;
+ $("#cbgo").onclick=cbCheck}
+function cbCheck(){const C=CB;if(!C)return;let ok=0,blank=0;const wrong=[];
+ C.p.forEach((x,k)=>{const r=document.querySelector(`.cbr[data-k="${k}"]`),s=r.querySelector("select"),m=r.querySelector(".cbm");
+  if(!s.value){blank++;r.classList.remove("ok","no");m.textContent="";return}
+  const good=s.value==x.a;r.classList.toggle("ok",good);r.classList.toggle("no",!good);m.textContent=good?"✓":"✗ "+x.a;if(good)ok++;else wrong.push(x);s.disabled=good});
+ if(blank){tint("pt");return}
+ tint(wrong.length?(ok>wrong.length?"pt":"no"):"ok");C.wrong=wrong;
+ $("#cbgo").textContent=wrong.length?"Retry the ones I missed":"Play again";$("#cbgo").onclick=wrong.length?cbRetry:combo;
+ const t=$("#cbbox .top .cnt");if(t)t.textContent=ok+" / "+C.p.length+" correct"}
+function cbRetry(){const C=CB;C.p=C.wrong.slice();cbShow(1)}
 /* ============================ CODE LAB ============================
    Guided coding practice. Each lesson = what the professor listed + plain-English
    explainer from the slides + worked example + tasks checked against a requirement list.
@@ -2069,7 +2145,7 @@ function weakList(){const seen=new Set(),out=[];for(const a of H)for(const x of 
 const deck=()=>FCD.filter(c=>!cfg.tx.includes(topic(c.g)));
 function hn(t){const e=$("#hn");if(!e)return;e.textContent=t;clearTimeout(hnT);hnT=setTimeout(()=>{const z=$("#hn");if(z)z.textContent=""},2400)}
 function homeHTML(){let n=0;const md=(cls,fn,t,s,id)=>`<button class="md ${cls}" ${id?`id=${id}`:""} onclick="${fn}" style="--i:${n++}"><b>${t}</b><span ${id?`id=${id}s`:""}>${s}</span></button>`;
-return `<div class=hsec><h3>Take a test</h3><div class=modes>${md("pri","startMode('exam')","Run exam","","mExam")}${md("","startMode('practice')","Practice","No timer, check as you go")}${md("","startMode('q10')","Quick 10","10 random questions, 10:00")}${md("","startMode('weak')","Weak spots","","mWeak")}${md("","startMode('code')","Code only","","mCode")}${md("","startMode('sv')","Survival","3 lives, keep going")}</div></div><div class=hsec><h3>Study</h3><div class=modes>${md("","learn()","Learn","","mLearn")}${md("","cards()","Flashcards","","mFc")}${md("","matchGame()","Match","Pair terms with answers, beat the clock","mMt")}${md("","codelab()","Code Lab","Guided coding lessons with hints and a requirement checklist")}${md("","wolab()","Must Know Write-Outs","Everything your professor says you will write, in words and code")}${md("","location.href='grade.html'","Grade calculator","What you need on the final for each letter")}${md("","guide()","Study guide","Every question with its answer")}</div></div><div class=hsec><h3>Question types</h3><div class=tys>${TYS.map(([y,l])=>`<div class=trow><span>${l} <b class=mu id=ct-${y}>0</b></span>${swh("q"+y)}</div>`).join("")}<div class=trow><span>Open-ended as multiple choice</span>${swh("om")}</div></div><h3>Topics</h3><div class=chips>${TOPICS.map(t=>`<button type=button class=chip data-tp="${t}">${t}</button>`).join("")}</div><p class=hnote id=hn></p></div>`}
+return `<div class=hsec><h3>Take a test</h3><div class=modes>${md("pri","startMode('exam')","Run exam","","mExam")}${md("","startMode('practice')","Practice","No timer, check as you go")}${md("","startMode('q10')","Quick 10","10 random questions, 10:00")}${md("","startMode('weak')","Weak spots","","mWeak")}${md("","startMode('code')","Code only","","mCode")}${md("","startMode('sv')","Survival","3 lives, keep going")}</div></div><div class=hsec><h3>Study</h3><div class=modes>${md("","learn()","Learn","","mLearn")}${md("","cards()","Flashcards","","mFc")}${md("","matchGame()","Match","Pair terms with answers, beat the clock","mMt")}${md("","combo()","Combo match","Pick put, get, add and other methods from dropdowns")}${md("","codelab()","Code Lab","Guided coding lessons with hints and a requirement checklist")}${md("","wolab()","Must Know Write-Outs","Everything your professor says you will write, in words and code")}${md("","location.href='grade.html'","Grade calculator","What you need on the final for each letter")}${md("","guide()","Study guide","Every question with its answer")}</div></div><div class=hsec><h3>Question types</h3><div class=tys>${TYS.map(([y,l])=>`<div class=trow><span>${l} <b class=mu id=ct-${y}>0</b></span>${swh("q"+y)}</div>`).join("")}<div class=trow><span>Open-ended as multiple choice</span>${swh("om")}</div></div><h3>Topics</h3><div class=chips>${TOPICS.map(t=>`<button type=button class=chip data-tp="${t}">${t}</button>`).join("")}</div><p class=hnote id=hn></p></div>`}
 function homeRefresh(){if(!$("#hm"))return;
 const set=(id,v)=>{const e=$(id);if(e&&e.textContent!==String(v)){e.textContent=v;e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump")}};
 TYS.forEach(([y])=>set("#ct-"+y,B.filter(q=>q.y==y&&!cfg.tx.includes(topic(q.g))).length));
